@@ -175,4 +175,51 @@ public final class BitsetPriceLevels {
         }
         return NO_LEVEL;
     }
+
+    /**
+     * Highest occupied bid level strictly below levelIdx, or NO_LEVEL.
+     */
+    public int nextBidLevelBelow(int levelIdx) {
+        int start = levelIdx - 1;
+        if (start < 0) {
+            return NO_LEVEL;
+        }
+        int w = start >>> 6;
+        int bit = start & 63;
+        long mask = (bit == 63) ? -1L : ((1L << (bit + 1)) - 1L);
+        long word = bidOccupancyBits[w] & mask;
+        if (word != 0L) {
+            return (w << 6) + (63 - Long.numberOfLeadingZeros(word));
+        }
+        for (int i = w - 1; i >= 0; i--) {
+            long wv = bidOccupancyBits[i];
+            if (wv != 0L) {
+                return (i << 6) + (63 - Long.numberOfLeadingZeros(wv));
+            }
+        }
+        return NO_LEVEL;
+    }
+
+    /**
+     * Lowest occupied ask level strictly above levelIdx, or NO_LEVEL.
+     */
+    public int nextAskLevelAbove(int levelIdx) {
+        int start = levelIdx + 1;
+        if (start >= numTicks) {
+            return NO_LEVEL;
+        }
+        int w = start >>> 6;
+        int bit = start & 63;
+        long word = askOccupancyBits[w] & (-1L << bit);
+        if (word != 0L) {
+            return (w << 6) + Long.numberOfTrailingZeros(word);
+        }
+        for (int i = w + 1; i < askOccupancyBits.length; i++) {
+            long wv = askOccupancyBits[i];
+            if (wv != 0L) {
+                return (i << 6) + Long.numberOfTrailingZeros(wv);
+            }
+        }
+        return NO_LEVEL;
+    }
 }
